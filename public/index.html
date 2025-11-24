@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Local Voice Agent Platform</title>
+  <style>
+    body { font-family: system-ui, -apple-system, BlinkMacSystemFont, sans-serif; margin: 0; padding: 0; background: #020617; color: #f9fafb; }
+    .shell { display: flex; height: 100vh; overflow: hidden; }
+    .sidebar { width: 240px; background: #020617; border-right: 1px solid #1f2937; display: flex; flex-direction: column; padding: 16px 14px; box-sizing: border-box; }
+    .sidebar-header { display: flex; align-items: center; gap: 8px; margin-bottom: 24px; }
+    .logo-mark { width: 26px; height: 26px; border-radius: 8px; background: linear-gradient(135deg, #f97316, #ec4899); display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 800; }
+    .brand { font-weight: 600; font-size: 1rem; }
+    .nav { flex: 1; }
+    .nav-group-title { font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.08em; color: #6b7280; margin: 12px 0 4px; }
+    .nav-item { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 8px; cursor: pointer; font-size: 0.88rem; color: #e5e7eb; }
+    .nav-item.active { background: #111827; color: #f9fafb; }
+    .nav-dot { width: 6px; height: 6px; border-radius: 999px; background: #6b7280; }
+    .nav-item.active .nav-dot { background: #22c55e; }
+    .sidebar-footer { border-top: 1px solid #111827; padding-top: 10px; font-size: 0.8rem; display: flex; justify-content: space-between; align-items: center; color: #9ca3af; }
+
+    .main { flex: 1; display: flex; flex-direction: column; }
+    .topbar { height: 52px; border-bottom: 1px solid #1f2937; display: flex; align-items: center; justify-content: space-between; padding: 0 18px; box-sizing: border-box; background: #020617e6; backdrop-filter: blur(10px); }
+    .topbar-left { display: flex; align-items: center; gap: 12px; }
+    .agent-name-display { font-size: 0.9rem; color: #e5e7eb; }
+    .topbar-pill { padding: 4px 10px; border-radius: 999px; border: 1px solid #374151; font-size: 0.8rem; display: inline-flex; align-items: center; gap: 4px; color: #e5e7eb; }
+    .topbar-pill span.key { opacity: 0.7; }
+
+    .layout { flex: 1; display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 0; height: calc(100vh - 52px); }
+    .pane { padding: 16px 20px; box-sizing: border-box; overflow-y: auto; }
+    .pane + .pane { border-left: 1px solid #1f2937; }
+
+    .section-title { font-size: 0.9rem; font-weight: 500; margin-bottom: 8px; }
+    .muted { font-size: 0.8rem; color: #9ca3af; }
+
+    label { display: block; margin-top: 10px; font-size: 0.8rem; color: #e5e7eb; }
+    input, textarea, select { width: 100%; margin-top: 4px; padding: 8px 9px; border-radius: 8px; border: 1px solid #111827; background: #020617; color: #f9fafb; font-size: 0.86rem; box-sizing: border-box; }
+    textarea { min-height: 120px; resize: vertical; }
+    .row { display: flex; gap: 10px; }
+    .row > * { flex: 1; }
+
+    button { padding: 7px 13px; border-radius: 999px; border: none; cursor: pointer; font-weight: 500; font-size: 0.85rem; }
+    button.primary { background: #22c55e; color: #022c22; }
+    button.primary:disabled { opacity: 0.6; cursor: default; }
+    button.outline { background: transparent; color: #e5e7eb; border: 1px solid #4b5563; }
+    button.ghost { background: transparent; color: #9ca3af; border-radius: 999px; }
+
+    .notifications { position: fixed; top: 16px; right: 16px; z-index: 50; }
+    .toast { padding: 10px 14px; border-radius: 10px; margin-top: 8px; font-size: 0.85rem; }
+    .toast.success { background: #16a34a; color: white; }
+    .toast.error { background: #b91c1c; color: white; }
+
+    .pill { display: inline-flex; align-items: center; padding: 3px 8px; border-radius: 999px; font-size: 0.75rem; background: #111827; color: #e5e7eb; }
+
+    .tabs { display: flex; gap: 8px; border-bottom: 1px solid #111827; margin: 10px 0 12px; }
+    .tab { padding: 6px 10px; font-size: 0.8rem; cursor: pointer; border-radius: 999px 999px 0 0; color: #9ca3af; }
+    .tab.active { background: #111827; color: #f9fafb; }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    .chat-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .chat-header-title { font-size: 0.9rem; font-weight: 500; }
+    .chat-badge { font-size: 0.75rem; padding: 2px 8px; border-radius: 999px; background: #111827; color: #e5e7eb; }
+    .chat-history { border-radius: 10px; border: 1px solid #111827; padding: 10px 12px; min-height: 160px; max-height: 260px; overflow-y: auto; font-size: 0.85rem; background: #020617; }
+    .msg { margin-bottom: 8px; }
+    .msg-user { color: #e5e7eb; }
+    .msg-agent { color: #a5b4fc; }
+    .msg-role { font-weight: 500; margin-right: 4px; }
+
+    .chat-input-row { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+    .chat-input-row input { flex: 1; }
+
+    .badge-status { font-size: 0.75rem; padding: 2px 8px; border-radius: 999px; background: #111827; color: #e5e7eb; }
+    .voice-controls { display: flex; gap: 8px; margin-top: 8px; }
+
+    .mini { font-size: 0.75rem; color: #6b7280; margin-top: 6px; }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <div class="logo-mark">VA</div>
+        <div class="brand">Voice Agents</div>
+      </div>
+      <div class="nav">
+        <div class="nav-group-title">Workspace</div>
+        <div class="nav-item active" id="nav-agents">
+          <div class="nav-dot"></div>
+          <span>Agents</span>
+        </div>
+        <div class="nav-item" id="nav-rag">
+          <div class="nav-dot"></div>
+          <span>RAG</span>
+        </div>
+        <div class="nav-item" id="nav-voices">
+          <div class="nav-dot"></div>
+          <span>Voices</span>
+        </div>
+        <div class="nav-item" id="nav-settings">
+          <div class="nav-dot"></div>
+          <span>Call history</span>
+        </div>
+      </div>
+      <div class="sidebar-footer">
+        <span>Offline</span>
+        <button class="ghost" id="refresh-agents">Refresh</button>
+      </div>
+    </aside>
+
+    <main class="main">
+      <div class="topbar">
+        <div class="topbar-left">
+          <div class="agent-name-display" id="active-agent-label">No agent selected</div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <div class="topbar-pill"><span class="key">Model</span><span id="model-pill">llama3 · local</span></div>
+          <div class="topbar-pill"><span class="key">Voice</span><span id="voice-pill">Coqui-TTS</span></div>
+        </div>
+      </div>
+
+      <div class="layout">
+        <section class="pane" id="agent-pane">
+          <div class="section-title">Agent configuration</div>
+          <div class="muted">Define how your agent behaves. Prompts and settings are stored locally.</div>
+
+          <div class="row" style="margin-top:12px;">
+            <div>
+              <label for="agent-select">Agent</label>
+              <select id="agent-select"></select>
+            </div>
+            <div>
+              <label for="agent-name">Name</label>
+              <input id="agent-name" placeholder="e.g. Support Agent" />
+            </div>
+          </div>
+
+          <div class="row">
+            <div>
+              <label for="agent-lang">Language</label>
+              <select id="agent-lang">
+                <option value="" disabled selected>Loading languages…</option>
+              </select>
+            </div>
+            <div>
+              <label for="agent-voice">Voice style</label>
+              <input id="agent-voice" placeholder="Coqui speaker id or style" />
+            </div>
+          </div>
+
+          <div class="tabs" style="margin-top:14px;">
+            <div class="tab active" data-tab="prompt">Prompt</div>
+            <div class="tab" data-tab="greeting">Greeting</div>
+          </div>
+
+          <div class="tab-panel active" id="tab-prompt">
+            <label for="agent-prompt">Prompt</label>
+            <textarea id="agent-prompt" placeholder="You are a strictly domain-limited assistant. Describe your role and when to politely refuse."></textarea>
+          </div>
+
+          <div class="tab-panel" id="tab-greeting">
+            <label for="agent-greeting">Greeting message</label>
+            <textarea id="agent-greeting" placeholder="Hi, I’m your domain-specific assistant. How can I help today?"></textarea>
+          </div>
+
+          
+
+          <div style="margin-top:14px;display:flex;gap:8px;">
+            <button class="primary" id="create-agent">Save as new agent</button>
+          </div>
+          <div class="mini">Agents are stored in a local JSON file and never leave this machine.</div>
+        </section>
+
+        <section class="pane" id="rag-pane" style="display:none;">
+          <div class="section-title">RAG documents</div>
+          <div class="muted">Upload local documents that you plan to later use for retrieval-augmented responses. Files stay on this machine.</div>
+
+          <label for="rag-file" style="margin-top:14px;">Upload document</label>
+          <input id="rag-file" type="file" />
+          <button class="primary" id="rag-upload-btn" style="margin-top:10px;">Upload</button>
+
+          <label for="rag-url" style="margin-top:14px;">Add website URL</label>
+          <input id="rag-url" type="text" placeholder="https://example.com/page" />
+          <button class="primary" id="rag-url-btn" style="margin-top:10px;">Add URL</button>
+
+          <div class="mini" style="margin-top:12px;">Supported files are stored in a local folder. Retrieval logic can later read from these documents.</div>
+
+          <div style="margin-top:16px;">
+            <div class="section-title">Uploaded documents</div>
+            <div class="muted" id="rag-empty-note">No documents uploaded yet.</div>
+            <ul id="rag-doc-list" style="margin-top:8px;padding-left:16px;font-size:0.8rem;"></ul>
+          </div>
+        </section>
+
+        <section class="pane" id="voices-pane" style="display:none;">
+          <div class="section-title">Voices</div>
+          <div class="muted">Configure default voice styles or document which Coqui-TTS models / speakers you use. This is a placeholder for future voice controls.</div>
+          <div class="mini" style="margin-top:10px;">Currently, each agent has a <strong>voice style</strong> field; this section is for global notes and future settings.</div>
+        </section>
+
+        <section class="pane" id="settings-pane" style="display:none;">
+          <div class="section-title">Call history</div>
+          <div class="muted">Recent text and voice interactions, ordered by time.</div>
+          <div style="margin-top:10px;overflow-x:auto;">
+            <table style="width:100%;border-collapse:collapse;font-size:0.8rem;">
+              <thead>
+                <tr style="text-align:left;border-bottom:1px solid #111827;">
+                  <th style="padding:4px 6px;">Start time</th>
+                  <th style="padding:4px 6px;">Duration</th>
+                  <th style="padding:4px 6px;">Agent</th>
+                  <th style="padding:4px 6px;">Call ID</th>
+                  <th style="padding:4px 6px;">Summary</th>
+                </tr>
+              </thead>
+              <tbody id="calls-body"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="pane" id="test-pane">
+          <div class="chat-header">
+            <div class="chat-header-title">Test agent</div>
+            <div class="chat-badge" id="recording-status">Idle</div>
+          </div>
+          <div class="muted">Send a quick text or use your microphone to test how the agent responds.</div>
+
+          <div class="chat-history" id="chat-history"></div>
+
+          <div class="chat-input-row">
+            <input id="chat-input" placeholder="Type your message..." />
+            <button class="primary" id="send-text">Send</button>
+          </div>
+
+          <div class="voice-controls">
+            <button class="outline" id="start-recording">Voice</button>
+            <button class="outline" id="stop-recording" disabled>Stop</button>
+          </div>
+
+          <audio id="playback" controls style="margin-top:10px;width:100%;display:none;"></audio>
+          <div class="mini">All speech, text, and audio are processed locally via Whisper, Ollama, and Coqui-TTS.</div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <div class="notifications" id="notifications"></div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
